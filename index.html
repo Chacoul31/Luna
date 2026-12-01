@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Luna 🌛</title>
+<title>Luna🌜</title>
 <style>
 :root{
   --bg:#0b0d12; --panel:#12151c; --panel2:#181c26; --line:#232837;
@@ -15,11 +15,12 @@ html,body{height:100%}
 body{background:radial-gradient(1200px 600px at 80% -10%,#1a2040 0%,transparent 60%),var(--bg);
   color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);
-  background:rgba(11,13,18,.7);backdrop-filter:blur(10px)}
+  background:rgba(11,13,18,.7);backdrop-filter:blur(10px);flex-wrap:wrap}
 .logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2))}
 h1{font-size:16px;font-weight:600;letter-spacing:.2px}
 .chip{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:3px 10px;border-radius:99px;background:var(--panel)}
 .chip b{color:var(--accent2);font-weight:600}
+.chip.bad b{color:var(--danger)}
 .spacer{flex:1}
 .tabs{display:flex;gap:4px;background:var(--panel);padding:4px;border-radius:12px;border:1px solid var(--line)}
 .tab{border:0;background:none;color:var(--muted);padding:7px 16px;border-radius:9px;cursor:pointer;font:inherit;font-size:14px}
@@ -27,9 +28,9 @@ h1{font-size:16px;font-weight:600;letter-spacing:.2px}
 main{flex:1;min-height:0;display:flex;gap:18px;padding:18px 22px}
 .col{display:flex;flex-direction:column;min-height:0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
-#left{width:min(46%,560px);gap:14px}
+#left{width:min(46%,560px);gap:14px;overflow:auto}
 #right{flex:1;min-width:0}
-.view{position:relative;aspect-ratio:4/3;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#07080c}
+.view{position:relative;aspect-ratio:4/3;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#07080c;flex:none}
 .view video,.view img{width:100%;height:100%;object-fit:contain;display:none}
 .view .ph{color:var(--muted);text-align:center;padding:20px;font-size:14px}
 .view.has .ph{display:none}
@@ -46,6 +47,10 @@ select,input[type=text],textarea{font:inherit;background:var(--panel2);color:var
   border-radius:11px;padding:9px 12px;outline:none}
 select:focus,input:focus,textarea:focus{border-color:var(--accent)}
 label{font-size:12px;color:var(--muted)}
+.bar{height:6px;border-radius:99px;background:var(--panel2);overflow:hidden;margin-top:10px;display:none}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
+.mstatus{font-size:12.5px;color:var(--muted);margin-top:8px;word-break:break-word}
+.mstatus.ok{color:var(--accent2)} .mstatus.err{color:var(--danger)}
 #chat{flex:1;min-height:0;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
 .msg{max-width:88%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
 .msg.user{align-self:flex-end;background:linear-gradient(135deg,var(--accent),#5b6cf0);border-bottom-right-radius:4px}
@@ -55,7 +60,7 @@ label{font-size:12px;color:var(--muted)}
 .stat{font-size:11.5px;color:var(--muted);margin-top:6px}
 .cursor::after{content:"▍";color:var(--accent2);animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
-.empty{margin:auto;color:var(--muted);text-align:center;max-width:320px}
+.empty{margin:auto;color:var(--muted);text-align:center;max-width:340px}
 #composer{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line)}
 #composer textarea{flex:1;resize:none;height:44px;max-height:140px}
 #live{display:none;flex:1;min-height:0;overflow:auto;padding:18px;flex-direction:column;gap:10px}
@@ -70,9 +75,9 @@ label{font-size:12px;color:var(--muted)}
 <body>
 <header>
   <div class="logo"></div>
-  <h1>Luna 🌛</h1>
-  <span class="chip" id="chipModel">modèle : <b>…</b></span>
-  <span class="chip" id="chipDev">appareil : <b>…</b></span>
+  <h1>Luna🌜</h1>
+  <span class="chip" id="chipModel">modèle : <b>aucun</b></span>
+  <span class="chip" id="chipGpu">WebGPU : <b>…</b></span>
   <div class="spacer"></div>
   <span class="chip" id="chipStats">— tok/s</span>
   <div class="tabs">
@@ -83,8 +88,36 @@ label{font-size:12px;color:var(--muted)}
 
 <main>
   <section class="col" id="left">
+    <!-- Chargement du modèle ONNX -->
+    <div class="card pad">
+      <div class="row">
+        <div style="flex:1;min-width:160px"><label>Quantification</label><br>
+          <select id="modelSelect" style="width:100%"></select></div>
+        <button class="primary" id="btnLoad" style="align-self:flex-end">Load</button>
+      </div>
+      <div class="bar" id="bar"><i id="barFill"></i></div>
+      <div class="mstatus" id="mstatus">Aucun modèle chargé. Choisis une quantification puis clique sur Load.</div>
+    </div>
+
+    <!-- Voix (TTS ONNX) -->
+    <div class="card pad">
+      <div class="row">
+        <div style="flex:1;min-width:160px"><label>Voix de Luna</label><br>
+          <select id="voiceSelect" style="width:100%">
+            <option value="assets/voice_styles/F1.json">F1 (féminine)</option>
+            <option value="assets/voice_styles/F2.json">F2 (féminine)</option>
+            <option value="assets/voice_styles/M1.json">M1 (masculine)</option>
+            <option value="assets/voice_styles/M2.json">M2 (masculine)</option>
+          </select></div>
+        <div><label>Étapes</label><br>
+          <select id="ttsSteps"><option>3</option><option selected>5</option><option>8</option></select></div>
+        <button id="btnVoice" style="align-self:flex-end">Activer la voix</button>
+      </div>
+      <div class="mstatus" id="vstatus">Voix désactivée.</div>
+    </div>
+
     <div class="card view" id="view">
-      <div class="ph" id="ph">Glisse une image ici, ou utilise les boutons ci-dessous</div>
+      <div class="ph">Glisse une image ici, ou utilise les boutons ci-dessous</div>
       <img id="preview" alt="">
       <video id="video" autoplay muted playsinline></video>
     </div>
@@ -93,24 +126,25 @@ label{font-size:12px;color:var(--muted)}
         <button id="btnFile">Choisir une image</button>
         <button id="btnCam">Caméra</button>
         <button id="btnClear">Retirer</button>
+        <button id="btnNew" title="Effacer la conversation">Nouveau chat</button>
         <input type="file" id="file" accept="image/*" hidden>
       </div>
       <div class="row" style="margin-top:12px">
         <div><label>Taille image</label><br>
-          <select id="imgSize"><option>256</option><option>384</option><option selected>512</option><option>768</option></select></div>
+          <select id="imgSize"><option>256</option><option>384</option><option>448</option><option selected>512</option></select></div>
         <div><label>Tokens max</label><br>
-          <select id="maxTok"><option>64</option><option selected>160</option><option>320</option><option>512</option></select></div>
+          <select id="maxTok"><option>64</option><option selected>128</option><option>256</option><option>512</option><option>1024</option><option>2048</option></select></div>
         <div style="flex:1;min-width:140px"><label>Prompt du mode live</label><br>
-          <input type="text" id="livePrompt" style="width:100%" value="Décrivez ce que vous voyez en une phrase."></div>
+          <input type="text" id="livePrompt" style="width:100%" value="Décrit exactement ce que tu observe."></div>
       </div>
     </div>
   </section>
 
   <section class="col card" id="right">
-    <div id="chat"><div class="empty" id="empty">Ajoute une image (facultatif) et pose ta question. La réponse s'affiche en direct.</div></div>
+    <div id="chat"><div class="empty" id="empty">Cliquer sur Load pour charger le modèle, ajoute une image (facultatif) et pose ta question. La réponse s'affiche en direct.</div></div>
     <div id="live"></div>
     <div id="composer">
-      <textarea id="prompt" placeholder="Pose une question sur l'image…" rows="1"></textarea>
+      <textarea id="prompt" placeholder="Message Luna…" rows="1"></textarea>
       <button class="primary" id="btnSend">Envoyer</button>
     </div>
     <div id="liveBar" class="pad row" style="display:none;border-top:1px solid var(--line)">
@@ -120,19 +154,77 @@ label{font-size:12px;color:var(--muted)}
   </section>
 </main>
 
-<script>
-const $ = (id) => document.getElementById(id);
-let imageData = null;      // dataURL de l'image active (fichier)
-let camStream = null;
-let abortCtl = null;       // AbortController de la génération en cours
-let liveOn = false;
-let mode = 'chat';
+<script type="module">
+import { loadModel, generate, isModelLoaded, getCurrentModelId, clearImageCache } from './infer.js';
+import { getAvailableModels, getModelConfig } from './config.js';
 
-// ---------- Infos serveur ----------
-fetch('/api/info').then(r => r.json()).then(i => {
-  $('chipModel').querySelector('b').textContent = i.model;
-  $('chipDev').querySelector('b').textContent = i.device + ' · ' + i.dtype;
-}).catch(() => {});
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+let imageOrig = null;     // dataURL de l'image choisie
+let camStream = null;
+let busy = false;         // une seule inférence à la fois (une seule session ONNX)
+let stopFlag = false;     // demande d'arrêt de la génération en cours
+let liveOn = false;
+let history = [];         // historique du chat
+
+// ---------- WebGPU ----------
+(async () => {
+  const chip = $('chipGpu'), b = chip.querySelector('b');
+  if (!navigator.gpu) { b.textContent = 'indisponible'; chip.classList.add('bad'); return; }
+  try {
+    const ad = await navigator.gpu.requestAdapter();
+    if (!ad) { b.textContent = 'aucun adaptateur'; chip.classList.add('bad'); return; }
+    const i = ad.info || {};
+    b.textContent = i.description || i.vendor || i.architecture || 'OK';
+  } catch (e) { b.textContent = 'erreur'; chip.classList.add('bad'); }
+})();
+
+// ---------- Sélecteur de modèle (config.js) ----------
+for (const m of getAvailableModels()) {
+  const o = document.createElement('option');
+  o.value = m.id; o.textContent = `${m.label} (${m.size})`;
+  $('modelSelect').appendChild(o);
+}
+function setMStatus(txt, cls = '') { const s = $('mstatus'); s.textContent = txt; s.className = 'mstatus ' + cls; }
+
+async function loadSelected() {
+  if (busy) return;
+  const id = $('modelSelect').value;
+  if (!id) return;
+  stopCam();                       // arrête le live avant de recharger
+  busy = true;
+  $('btnLoad').disabled = true; $('modelSelect').disabled = true;
+  $('bar').style.display = 'block'; $('barFill').style.width = '0%';
+  setMStatus('Chargement du modèle…');
+  try {
+    await loadModel(id, { progressCallback: (p) => {
+      if (p.status === 'loading') {
+        $('barFill').style.width = Math.round(p.progress || 0) + '%';
+        setMStatus(p.file ? 'Chargement : ' + p.file : 'Chargement…');
+      } else if (p.status === 'done') $('barFill').style.width = '100%';
+    }});
+    clearImageCache();
+    history = [];
+    const cfg = getModelConfig(id);
+    setMStatus('Modèle prêt : ' + (cfg ? cfg.label : id), 'ok');
+    $('chipModel').querySelector('b').textContent = id;
+  } catch (e) {
+    console.error(e);
+    setMStatus('Erreur : ' + (e.message || e), 'err');
+    $('chipModel').querySelector('b').textContent = 'aucun';
+  } finally {
+    busy = false;
+    $('btnLoad').disabled = false; $('modelSelect').disabled = false;
+    setTimeout(() => { $('bar').style.display = 'none'; }, 800);
+  }
+}
+$('btnLoad').onclick = loadSelected;
+
+function needModel() {
+  if (!isModelLoaded()) { setMStatus('Clique d\'abord sur Load et attends « Modèle prêt ».', 'err'); return false; }
+  return true;
+}
 
 // ---------- Image / caméra ----------
 function setView(kind) {
@@ -144,12 +236,12 @@ function loadFile(f) {
   if (!f || !f.type.startsWith('image/')) return;
   stopCam();
   const rd = new FileReader();
-  rd.onload = () => { imageData = rd.result; $('preview').src = imageData; setView('img'); };
+  rd.onload = () => { imageOrig = rd.result; $('preview').src = imageOrig; setView('img'); };
   rd.readAsDataURL(f);
 }
 $('btnFile').onclick = () => $('file').click();
 $('file').onchange = (e) => loadFile(e.target.files[0]);
-$('btnClear').onclick = () => { imageData = null; stopCam(); $('preview').removeAttribute('src'); setView(null); };
+$('btnClear').onclick = () => { imageOrig = null; stopCam(); $('preview').removeAttribute('src'); setView(null); };
 ['dragover', 'dragenter'].forEach(ev => $('view').addEventListener(ev, e => { e.preventDefault(); $('view').classList.add('drop'); }));
 ['dragleave', 'drop'].forEach(ev => $('view').addEventListener(ev, e => { e.preventDefault(); $('view').classList.remove('drop'); }));
 $('view').addEventListener('drop', e => loadFile(e.dataTransfer.files[0]));
@@ -161,10 +253,11 @@ window.addEventListener('paste', e => {
 async function startCam() {
   if (camStream) return true;
   try {
-    camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 1024, height: 1024 } });
     $('video').srcObject = camStream;
     await $('video').play();
-    imageData = null;
+    await sleep(500);              // évite la 1re image noire
+    imageOrig = null;
     setView('cam');
     return true;
   } catch (e) {
@@ -176,101 +269,189 @@ function stopCam() {
   if (liveOn) stopLive();
   if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
   $('video').srcObject = null;
-  if (!imageData) setView(null); else setView('img');
+  setView(imageOrig ? 'img' : null);
 }
 $('btnCam').onclick = () => camStream ? stopCam() : startCam();
 
+// Image de la caméra : carré, comme dans ta démo d'origine
 function grabFrame(size) {
   const v = $('video');
   const c = document.createElement('canvas');
-  const s = Math.min(1, size / Math.max(v.videoWidth, v.videoHeight));
-  c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
-  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-  return c.toDataURL('image/jpeg', 0.85);
+  c.width = size; c.height = size;
+  c.getContext('2d').drawImage(v, 0, 0, size, size);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+// Image importée : réduite (côté max = size), proportions gardées
+function downscale(dataURL, maxSide) {
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => {
+      const s = Math.min(1, maxSide / Math.max(im.width, im.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(32, Math.round(im.width * s)); c.height = Math.max(32, Math.round(im.height * s));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', 0.85));
+    };
+    im.onerror = () => reject(new Error('Image illisible'));
+    im.src = dataURL;
+  });
 }
 
-// ---------- Streaming SSE ----------
-async function streamGenerate(payload, onToken, signal) {
-  const res = await fetch('/api/generate', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload), signal
-  });
-  if (!res.ok || !res.body) throw new Error('Erreur serveur ' + res.status);
-  const reader = res.body.getReader();
-  const dec = new TextDecoder();
-  let buf = '', stats = null;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buf += dec.decode(value, { stream: true });
-    let idx;
-    while ((idx = buf.indexOf('\n\n')) >= 0) {
-      const line = buf.slice(0, idx).trim(); buf = buf.slice(idx + 2);
-      if (!line.startsWith('data:')) continue;
-      const ev = JSON.parse(line.slice(5));
-      if (ev.error) throw new Error(ev.error);
-      if (ev.t) onToken(ev.t);
-      if (ev.done) stats = ev.stats;
-    }
-  }
-  return stats;
+// ---------- Génération (ONNX Runtime WebGPU) ----------
+// Retourne { text, stats }. onText(texte_partiel) à chaque token.
+async function runGenerate(messages, maxNewTokens, onText) {
+  busy = true; stopFlag = false;
+  const t0 = performance.now();
+  let tFirst = 0, n = 0, partial = '';
+  try {
+    const response = await generate(messages, {
+      maxNewTokens,
+      onToken: (tok) => {
+        if (!tFirst) tFirst = performance.now();
+        n++; partial += tok;
+        if (onText) onText(partial);
+        return stopFlag;           // true = arrêter
+      }
+    });
+    const t1 = performance.now();
+    const gen = Math.max(1, t1 - (tFirst || t0)) / 1000;
+    return { text: response || partial, stats: {
+      tokens: n, ttft: ((tFirst || t1) - t0) / 1000, tps: Math.max(0, n - 1) / gen, total: (t1 - t0) / 1000
+    }};
+  } finally { busy = false; }
 }
-function showStats(s) { if (s) $('chipStats').textContent = s.tps + ' tok/s · 1er token ' + s.ttft + ' s'; }
-function statLine(s) { return s.new_tokens + ' tokens · ' + s.tps + ' tok/s · ' + s.total + ' s'; }
+function showStats(s) { $('chipStats').textContent = s.tps.toFixed(1) + ' tok/s · 1er token ' + s.ttft.toFixed(1) + ' s'; }
+
+// ---------- Voix (TTS ONNX, helper.js) ----------
+let tts = null, ttsStyle = null, ttsHelper = null;
+let voiceOn = false, voiceLoading = false, speakToken = 0, curAudio = null;
+function setVStatus(txt, cls = '') { const s = $('vstatus'); s.textContent = txt; s.className = 'mstatus ' + cls; }
+
+async function loadVoice() {
+  if (voiceLoading) return;
+  voiceLoading = true; $('btnVoice').disabled = true;
+  try {
+    setVStatus('Chargement de la voix…');
+    if (!ttsHelper) ttsHelper = await import('./helper.js');   // chargé seulement ici : Luna marche même sans TTS
+    if (!tts) {
+      const r = await ttsHelper.loadTextToSpeech('assets/onnx', {
+        executionProviders: ['wasm'],          // WASM : évite de se battre avec Luna pour le GPU
+        graphOptimizationLevel: 'all'
+      }, (name, i, n) => setVStatus('Voix (' + i + '/' + n + ') : ' + name + '…'));
+      tts = r.textToSpeech;
+    }
+    ttsStyle = await ttsHelper.loadVoiceStyle([$('voiceSelect').value], false);
+    voiceOn = true;
+    $('btnVoice').textContent = 'Couper la voix';
+    setVStatus('Voix prête : ' + $('voiceSelect').value.split('/').pop(), 'ok');
+  } catch (e) {
+    console.error(e);
+    voiceOn = false;
+    setVStatus('Erreur voix : ' + (e.message || e), 'err');
+  } finally {
+    voiceLoading = false; $('btnVoice').disabled = false;
+  }
+}
+function stopSpeaking() {
+  speakToken++;
+  if (curAudio) { curAudio.pause(); curAudio = null; }
+}
+function cleanForSpeech(t) {
+  return t.replace(/```[\s\S]*?```/g, ' ').replace(/[*_#>`~]/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+          .replace(/\s+/g, ' ').trim();
+}
+async function speak(text) {
+  if (!voiceOn || !tts || !ttsStyle) return;
+  const clean = cleanForSpeech(text);
+  if (!clean) return;
+  const my = ++speakToken;
+  try {
+    const { wav, duration } = await tts.call(clean, 'fr', ttsStyle, +$('ttsSteps').value, 1.05, 0.3);
+    if (my !== speakToken) return;             // une autre lecture/arrêt a eu lieu entre-temps
+    const len = Math.floor(tts.sampleRate * duration[0]);
+    const buf = ttsHelper.writeWavFile(wav.slice(0, len), tts.sampleRate);
+    const url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    curAudio = new Audio(url);
+    curAudio.onended = () => URL.revokeObjectURL(url);
+    await curAudio.play();
+  } catch (e) { console.error('TTS:', e); setVStatus('Erreur lecture : ' + (e.message || e), 'err'); }
+}
+$('btnVoice').onclick = () => {
+  if (voiceOn) { voiceOn = false; stopSpeaking(); $('btnVoice').textContent = 'Activer la voix'; setVStatus('Voix désactivée.'); }
+  else loadVoice();
+};
+$('voiceSelect').onchange = () => { if (voiceOn) loadVoice(); };   // recharge le style de la nouvelle voix
 
 // ---------- Chat ----------
 function addMsg(cls, text, img) {
   $('empty')?.remove();
-  const d = document.createElement('div');
-  d.className = 'msg ' + cls;
+  const d = document.createElement('div'); d.className = 'msg ' + cls;
   if (img) { const i = document.createElement('img'); i.src = img; d.appendChild(i); }
   const t = document.createElement('span'); t.textContent = text; d.appendChild(t);
-  $('chat').appendChild(d);
-  $('chat').scrollTop = $('chat').scrollHeight;
+  $('chat').appendChild(d); $('chat').scrollTop = $('chat').scrollHeight;
   return { box: d, text: t };
 }
-function setBusy(b) {
-  const sendBtn = $('btnSend');
-  sendBtn.textContent = b ? 'Stop' : 'Envoyer';
-  sendBtn.classList.toggle('stop', b);
-  sendBtn.classList.toggle('primary', !b);
+function setSendBusy(b) {
+  const s = $('btnSend');
+  s.textContent = b ? 'Stop' : 'Envoyer';
+  s.classList.toggle('stop', b); s.classList.toggle('primary', !b);
 }
 async function send() {
-  if (abortCtl) { abortCtl.abort(); return; }   // le bouton sert de Stop
+  if (busy) { stopFlag = true; return; }      // le bouton sert de Stop
+  if (!needModel()) return;
   const prompt = $('prompt').value.trim();
   if (!prompt) return;
-  let img = imageData;
-  if (!img && camStream) img = grabFrame(+$('imgSize').value);
+  stopSpeaking();                              // coupe la voix en cours
+  const size = +$('imgSize').value;
+
+  let img = null;
+  try {
+    if (camStream) img = grabFrame(size);
+    else if (imageOrig) img = await downscale(imageOrig, size);
+  } catch (e) { addMsg('bot err', e.message); return; }
+
   $('prompt').value = ''; $('prompt').style.height = '44px';
   addMsg('user', prompt, img);
   const bot = addMsg('bot', '', null);
   bot.text.classList.add('cursor');
-  abortCtl = new AbortController(); setBusy(true);
+  setSendBusy(true);
+
+  const userMsg = img
+    ? { role: 'user', content: [{ type: 'image', value: img }, { type: 'text', value: prompt }] }
+    : { role: 'user', content: prompt };
   try {
-    const stats = await streamGenerate(
-      { prompt, image: img, image_size: +$('imgSize').value, max_new_tokens: +$('maxTok').value },
-      (tk) => { bot.text.textContent += tk; $('chat').scrollTop = $('chat').scrollHeight; },
-      abortCtl.signal);
-    if (stats) {
-      showStats(stats);
-      const s = document.createElement('div'); s.className = 'stat'; s.textContent = statLine(stats);
-      bot.box.appendChild(s);
-    }
+    const { text, stats } = await runGenerate([...history, userMsg], +$('maxTok').value, (p) => {
+      bot.text.textContent = p; $('chat').scrollTop = $('chat').scrollHeight;
+    });
+    bot.text.textContent = text;
+    history.push(userMsg, { role: 'assistant', content: text });
+    history = history.slice(-6);               // garde les 3 derniers échanges
+    showStats(stats);
+    const s = document.createElement('div'); s.className = 'stat';
+    s.textContent = stats.tokens + ' tokens · ' + stats.tps.toFixed(1) + ' tok/s · ' + stats.total.toFixed(1) + ' s';
+    bot.box.appendChild(s);
+    speak(text);                               // Luna parle (sans bloquer l'interface)
   } catch (e) {
-    if (e.name !== 'AbortError') { bot.box.classList.add('err'); bot.text.textContent += '\n' + e.message; }
+    console.error(e);
+    bot.box.classList.add('err'); bot.text.textContent += '\n' + (e.message || e);
   } finally {
-    bot.text.classList.remove('cursor'); abortCtl = null; setBusy(false);
+    bot.text.classList.remove('cursor'); setSendBusy(false);
   }
 }
 $('btnSend').onclick = send;
 $('prompt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
 $('prompt').addEventListener('input', e => { e.target.style.height = '44px'; e.target.style.height = Math.min(140, e.target.scrollHeight) + 'px'; });
+$('btnNew').onclick = () => {
+  if (busy) return;
+  history = []; clearImageCache();
+  $('chat').innerHTML = '<div class="empty" id="empty">Nouvelle conversation.</div>';
+};
 
 // ---------- Live ----------
 function addCaption(text, stats) {
   const d = document.createElement('div'); d.className = 'cap';
   const small = document.createElement('small');
-  small.textContent = new Date().toLocaleTimeString() + (stats ? ' · ' + stats.tps + ' tok/s' : '');
+  small.textContent = new Date().toLocaleTimeString() + (stats ? ' · ' + stats.tps.toFixed(1) + ' tok/s' : '');
   const p = document.createElement('div'); p.textContent = text;
   d.appendChild(small); d.appendChild(p);
   $('live').prepend(d);
@@ -278,24 +459,27 @@ function addCaption(text, stats) {
 }
 async function liveLoop() {
   while (liveOn) {
-    let txt = '';
-    abortCtl = new AbortController();
     try {
       const frame = grabFrame(+$('imgSize').value);
-      const stats = await streamGenerate(
-        { prompt: $('livePrompt').value, image: frame, image_size: +$('imgSize').value, max_new_tokens: 80 },
-        (tk) => { txt += tk; }, abortCtl.signal);
-      if (txt.trim()) addCaption(txt.trim(), stats);
+      const messages = [{ role: 'user', content: [
+        { type: 'image', value: frame },
+        { type: 'text', value: $('livePrompt').value.trim() || 'Décrit exactement ce que tu observe.' }
+      ]}];
+      const { text, stats } = await runGenerate(messages, 128, null);
+      if (!liveOn) break;
+      if (text.trim()) addCaption(text.trim(), stats);
       showStats(stats);
+      $('liveStatus').textContent = 'En cours…';
     } catch (e) {
-      if (e.name === 'AbortError') break;
-      $('liveStatus').textContent = 'Erreur : ' + e.message;
-      await new Promise(r => setTimeout(r, 1500));
+      console.error('Live error:', e);
+      $('liveStatus').textContent = 'Erreur : ' + (e.message || e);
+      await sleep(1500);                       // évite une boucle d'erreurs infinie
     }
   }
-  abortCtl = null;
 }
 async function startLive() {
+  if (busy) return;
+  if (!needModel()) return;
   if (!(await startCam())) return;
   liveOn = true;
   $('btnLive').textContent = 'Arrêter le live'; $('btnLive').classList.replace('primary', 'stop');
@@ -303,8 +487,7 @@ async function startLive() {
   liveLoop();
 }
 function stopLive() {
-  liveOn = false;
-  if (abortCtl) abortCtl.abort();
+  liveOn = false; stopFlag = true;
   $('btnLive').textContent = 'Démarrer le live'; $('btnLive').classList.replace('stop', 'primary');
   $('liveDot').classList.remove('on'); $('liveStatus').textContent = 'Arrêté';
 }
@@ -312,9 +495,8 @@ $('btnLive').onclick = () => liveOn ? stopLive() : startLive();
 
 // ---------- Onglets ----------
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
-  mode = b.dataset.mode;
+  const live = b.dataset.mode === 'live';
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === b));
-  const live = mode === 'live';
   $('chat').style.display = live ? 'none' : 'flex';
   $('composer').style.display = live ? 'none' : 'flex';
   $('live').style.display = live ? 'flex' : 'none';
